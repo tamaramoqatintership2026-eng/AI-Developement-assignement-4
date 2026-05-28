@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>محول العملات</title>
+
+  <style>
+    /* تنسيق عام للصفحة */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      background-color: #f4f7f9;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    /* الحاوية الرئيسية */
+    .container {
+      background: white;
+      padding: 25px;
+      border-radius: 15px;
+      width: 100%;
+      max-width: 400px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+      color: #333;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    input,
+    select,
+    button {
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      font-size: 16px;
+    }
+
+    input:focus,
+    select:focus {
+      outline: none;
+      border-color: #4a90e2;
+    }
+
+    /* زر التحويل */
+    .convert-btn {
+      background-color: #4a90e2;
+      color: white;
+      border: none;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .convert-btn:hover {
+      background-color: #357abd;
+    }
+
+    /* زر مسح السجل */
+    .clear-btn {
+      background-color: #e74c3c;
+      color: white;
+      border: none;
+      cursor: pointer;
+      margin-top: 15px;
+      transition: 0.3s;
+    }
+
+    .clear-btn:hover {
+      background-color: #c0392b;
+    }
+
+    /* نتيجة التحويل */
+    .result {
+      margin-top: 20px;
+      padding: 15px;
+      background-color: #eef5ff;
+      border-radius: 10px;
+      text-align: center;
+      font-weight: bold;
+      color: #333;
+    }
+
+    /* السجل */
+    .history {
+      margin-top: 20px;
+    }
+
+    .history h3 {
+      margin-bottom: 10px;
+      color: #444;
+    }
+
+    .history ul {
+      list-style: none;
+    }
+
+    .history li {
+      background-color: #f1f1f1;
+      padding: 10px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+
+    /* تصميم متجاوب للهواتف */
+    @media (max-width: 500px) {
+      .container {
+        padding: 20px;
+      }
+
+      input,
+      select,
+      button {
+        font-size: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>محول العملات</h1>
+
+    <div class="input-group">
+
+      <!-- إدخال المبلغ -->
+      <input type="number" id="amount" placeholder="أدخل المبلغ بالدولار">
+
+      <!-- اختيار العملة -->
+      <select id="currency">
+        <option value="ILS">شيكل (ILS)</option>
+        <option value="JOD">دينار أردني (JOD)</option>
+      </select>
+
+      <!-- زر التحويل -->
+      <button class="convert-btn" onclick="convertCurrency()">
+        تحويل
+      </button>
+    </div>
+
+    <!-- عرض النتيجة -->
+    <div class="result" id="result">
+      النتيجة ستظهر هنا
+    </div>
+
+    <!-- سجل آخر العمليات -->
+    <div class="history">
+      <h3>آخر 3 عمليات تحويل</h3>
+      <ul id="historyList"></ul>
+
+      <!-- زر مسح السجل -->
+      <button class="clear-btn" onclick="clearHistory()">
+        مسح السجل
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // أسعار الصرف الثابتة
+    const exchangeRates = {
+      ILS: 3.6,
+      JOD: 0.71
+    };
+
+    // تحميل السجل عند فتح الصفحة
+    let history = JSON.parse(localStorage.getItem("conversionHistory")) || [];
+
+    // عرض السجل مباشرة
+    displayHistory();
+
+    // دالة التحويل
+    function convertCurrency() {
+
+      const amount = parseFloat(document.getElementById("amount").value);
+      const currency = document.getElementById("currency").value;
+      const resultDiv = document.getElementById("result");
+
+      // التحقق من الإدخال
+      if (isNaN(amount) || amount <= 0) {
+        resultDiv.innerHTML = "الرجاء إدخال مبلغ صحيح";
+        return;
+      }
+
+      // حساب التحويل
+      const converted = (amount * exchangeRates[currency]).toFixed(2);
+
+      // اسم العملة بالعربي
+      const currencyName = currency === "ILS"
+        ? "شيكل"
+        : "دينار أردني";
+
+      // عرض النتيجة
+      const resultText = `${amount} دولار = ${converted} ${currencyName}`;
+
+      resultDiv.innerHTML = resultText;
+
+      // إضافة العملية للسجل
+      history.unshift(resultText);
+
+      // الاحتفاظ بآخر 3 عمليات فقط
+      if (history.length > 3) {
+        history.pop();
+      }
+
+      // حفظ السجل في localStorage
+      localStorage.setItem(
+        "conversionHistory",
+        JSON.stringify(history)
+      );
+
+      // تحديث عرض السجل
+      displayHistory();
+    }
+
+    // دالة عرض السجل
+    function displayHistory() {
+
+      const historyList = document.getElementById("historyList");
+
+      historyList.innerHTML = "";
+
+      history.forEach(item => {
+        const li = document.createElement("li");
+        li.textContent = item;
+        historyList.appendChild(li);
+      });
+    }
+
+    // دالة مسح السجل
+    function clearHistory() {
+
+      history = [];
+
+      // حذف السجل من localStorage
+      localStorage.removeItem("conversionHistory");
+
+      // تحديث الواجهة
+      displayHistory();
+    }
+  </script>
+
+</body>
+</html>

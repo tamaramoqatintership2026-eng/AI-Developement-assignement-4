@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محول العملات البسيط</title>
+    <style>
+        /* إعدادات الخطوط والتنسيق العام */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f4f7f6;
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* حاوية التطبيق الرئيسية */
+        .converter-container {
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+            width: 100%;
+            max-width: 450px;
+        }
+
+        h2 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 25px;
+            font-size: 24px;
+        }
+
+        /* تنسيق عناصر الإدخال */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+        }
+
+        input[type="number"], select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input[type="number"]:focus, select:focus {
+            border-color: #3498db;
+        }
+
+        /* تنسيق الأزرار */
+        button {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.3s;
+        }
+
+        .btn-convert {
+            background-color: #3498db;
+            color: white;
+            margin-bottom: 15px;
+        }
+
+        .btn-convert:hover {
+            background-color: #2980b9;
+        }
+
+        .btn-clear {
+            background-color: #e74c3c;
+            color: white;
+            padding: 8px;
+            font-size: 14px;
+        }
+
+        .btn-clear:hover {
+            background-color: #c0392b;
+        }
+
+        /* عرض النتيجة */
+        .result-box {
+            background-color: #e8f4fd;
+            border-right: 5px solid #3498db;
+            padding: 15px;
+            border-radius: 4px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+            color: #2c3e50;
+            margin: 20px 0;
+            min-height: 54px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* قسم السجل */
+        .history-section {
+            margin-top: 25px;
+            border-top: 1px solid #eee;
+            padding-top: 20px;
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .history-title {
+            font-size: 16px;
+            color: #7f8c8d;
+            font-weight: bold;
+        }
+
+        .history-list {
+            list-style: none;
+        }
+
+        .history-item {
+            background-color: #fafafa;
+            padding: 10px;
+            border: 1px solid #f0f0f0;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #555;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        .empty-history {
+            text-align: center;
+            color: #aaa;
+            font-size: 14px;
+            font-style: italic;
+        }
+
+        /* حركة تأثير خفيفة عند إضافة عنصر جديد */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="converter-container">
+        <h2>محول العملات السريع</h2>
+        
+        <div class="form-group">
+            <label for="amount">المبلغ بالدولار الأمريكي ($):</label>
+            <input type="number" id="amount" placeholder="أدخل المبلغ هنا..." min="0" step="any">
+        </div>
+
+        <div class="form-group">
+            <label for="currency">العملة المستهدفة:</label>
+            <select id="currency">
+                <option value="ILS">شيكل (ILS)</option>
+                <option value="JOD">دينار أردني (JOD)</option>
+            </select>
+        </div>
+
+        <button class="btn-convert" id="convertBtn">تحويل</button>
+
+        <div class="result-box" id="resultDisplay">النتيجة ستظهر هنا</div>
+
+        <div class="history-section">
+            <div class="history-header">
+                <span class="history-title">آخر 3 عمليات تحويل:</span>
+                <button class="btn-clear" id="clearBtn" style="width: auto;">مسح السجل</button>
+            </div>
+            <ul class="history-list" id="historyList">
+                </ul>
+        </div>
+    </div>
+
+    <script>
+        // أسعار الصرف الثابتة
+        const EXCHANGE_RATES = {
+            ILS: 3.6,
+            JOD: 0.71
+        };
+
+        // عناصر الواجهة (DOM Elements)
+        const amountInput = document.getElementById('amount');
+        const currencySelect = document.getElementById('currency');
+        const convertBtn = document.getElementById('convertBtn');
+        const resultDisplay = document.getElementById('resultDisplay');
+        const historyList = document.getElementById('historyList');
+        const clearBtn = document.getElementById('clearBtn');
+
+        // مصفوفة لتخزين السجل
+        let historyLog = [];
+
+        // دالة تحميل البيانات من LocalStorage عند فتح الصفحة
+        function loadHistory() {
+            const savedHistory = localStorage.getItem('currencyHistory');
+            if (savedHistory) {
+                historyLog = JSON.parse(savedHistory);
+                renderHistory();
+            } else {
+                showEmptyMessage();
+            }
+        }
+
+        // دالة لعرض رسالة "السجل فارغ"
+        function showEmptyMessage() {
+            historyList.innerHTML = '<li class="empty-history">لا توجد عمليات سابقة</li>';
+        }
+
+        // دالة لتحديث عرض السجل في الواجهة
+        function renderHistory() {
+            if (historyLog.length === 0) {
+                showEmptyMessage();
+                return;
+            }
+
+            // تحويل مصفوفة السجل إلى عناصر HTML
+            historyList.innerHTML = historyLog.map(item => `
+                <li class="history-item">${item}</li>
+            `).join('');
+        }
+
+        // دالة حفظ السجل في LocalStorage واقتصاره على آخر 3 عناصر فقط
+        function updateHistory(newRecord) {
+            // إضافة العنصر الجديد في بداية المصفوفة
+            historyLog.unshift(newRecord);
+
+            // الإبقاء على آخر 3 عناصر فقط وحذف الأقدم
+            if (historyLog.length > 3) {
+                historyLog.pop();
+            }
+
+            // حفظ المصفوفة في LocalStorage بعد تحويلها لنص
+            localStorage.setItem('currencyHistory', JSON.stringify(historyLog));
+            
+            // تحديث الواجهة
+            renderHistory();
+        }
+
+        // حدث الضغط على زر التحويل
+        convertBtn.addEventListener('click', () => {
+            const amount = parseFloat(amountInput.value);
+            const targetCurrency = currencySelect.value;
+
+            // التحقق من صحة المدخلات
+            if (isNaN(amount) || amount <= 0) {
+                resultDisplay.textContent = "الرجاء إدخال مبلغ صحيح أكبر من الصفر";
+                resultDisplay.style.color = "#e74c3c";
+                return;
+            }
+
+            // إعادة لون الخط الافتراضي للنتيجة
+            resultDisplay.style.color = "#2c3e50";
+
+            // حساب العملية بناءً على العملة المختارة
+            const rate = EXCHANGE_RATES[targetCurrency];
+            const convertedAmount = (amount * rate).toFixed(2);
+            const currencySign = targetCurrency === 'ILS' ? 'شيكل' : 'دينار أردني';
+
+            // صياغة نص النتيجة والاستجابة
+            const resultText = `${amount} دولار = ${convertedAmount} ${currencySign}`;
+            
+            // عرض النتيجة في المكان المخصص
+            resultDisplay.textContent = resultText;
+
+            // تحديث السجل بالعملية الجديدة
+            updateHistory(resultText);
+        });
+
+        // حدث الضغط على زر مسح السجل
+        clearBtn.addEventListener('click', () => {
+            // مسح المصفوفة
+            historyLog = [];
+            // مسح البيانات من LocalStorage
+            localStorage.removeItem('currencyHistory');
+            // تحديث الواجهة لعرض السجل الفارغ
+            showEmptyMessage();
+            // تفريغ حقل النتيجة الحالي اختياريًا
+            resultDisplay.textContent = "النتيجة ستظهر هنا";
+        });
+
+        // تشغيل دالة تحميل السجل فور جاهزية الصفحة
+        window.addEventListener('DOMContentLoaded', loadHistory);
+    </script>
+</body>
+</html>
